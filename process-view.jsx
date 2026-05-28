@@ -28,6 +28,28 @@ function ProcessView({ task, data, onApprove, onReject, status, lowThr }) {
       return { ...r, _edits: edits, [field]: value };
     }));
   };
+  const insertOp = (afterIdx = null) => {
+    setRows(prev => {
+      const base = prev[0] || {};
+      const insertAt = afterIdx == null ? prev.length : afterIdx + 1;
+      const lastCode = parseInt((prev[insertAt - 1] || prev[prev.length - 1] || { code: '000' }).code, 10);
+      const newCode = String(lastCode + 10).padStart(3, '0');
+      const blank = {
+        code: newCode, name: '新工序', content: '',
+        minutes: 0,
+        matCode: base.matCode || '', matName: base.matName || '',
+        spec: base.spec || '', mat: base.mat || '',
+        unit: base.unit || '件', qty: base.qty || 1,
+        conf: 1, mark: '否',
+        _edits: { code: newCode, name: '新工序' },
+        _tags: [], _excluded: false, _isNew: true,
+      };
+      const out = [...prev];
+      out.splice(insertAt, 0, blank);
+      return out;
+    });
+    setSelOp(afterIdx == null ? rows.length : afterIdx + 1);
+  };
   const toggleTag = (idx, code) => {
     setRows(prev => prev.map((r, i) => {
       if (i !== idx) return r;
@@ -133,7 +155,7 @@ function ProcessView({ task, data, onApprove, onReject, status, lowThr }) {
                 共 {rows.length} 道 · 已编辑 <b style={{ color: 'oklch(0.45 0.12 78)' }}>{editedCount}</b> · 已标错 <b style={{ color: 'var(--bad)' }}>{flaggedCount}</b>
               </span>
               <div className="grow" />
-              <button className="btn is-sm">
+              <button className="btn is-sm" onClick={() => insertOp()}>
                 <I.Plus className="ic-sm" />插入工序
               </button>
               <button className="btn is-sm">
@@ -160,20 +182,24 @@ function ProcessView({ task, data, onApprove, onReject, status, lowThr }) {
                     const isSel = selOp === idx;
                     const isFlagged = r._tags.length > 0;
                     const isEdited = Object.keys(r._edits).length > 0;
+                    const isNew = r._isNew;
                     const isLow = r.conf < lowThr;
                     return (
-                      <React.Fragment key={r.code}>
+                      <React.Fragment key={`${r.code}-${idx}`}>
                         <tr className={isFlagged ? 'is-flagged' : ''}
                             onClick={() => setSelOp(isSel ? null : idx)}
                             style={{
                               opacity: r._excluded ? 0.45 : 1,
                               textDecoration: r._excluded ? 'line-through' : 'none',
                               cursor: 'default',
+                              background: isNew ? 'oklch(0.985 0.040 152 / 0.4)' : undefined,
                             }}>
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                               <span className="dim" style={{ fontSize: 11 }}>{idx + 1}</span>
-                              {isEdited && <I.Edit className="ic-sm" style={{ color: 'oklch(0.55 0.12 78)' }} />}
+                              {isNew
+                                ? <span className="pill pill-good" style={{ padding: '0 5px', fontSize: 10 }}>新增</span>
+                                : isEdited && <I.Edit className="ic-sm" style={{ color: 'oklch(0.55 0.12 78)' }} />}
                             </div>
                           </td>
                           <td className="mono"><EditCell value={r.code} onChange={v => updateCell(idx, 'code', v)} /></td>

@@ -34,7 +34,7 @@ function HostGutter() {
       <div className="host-ic" title="项目"><I.Layers /></div>
       <div className="host-ic" title="任务"><I.Inbox /></div>
       <div className="host-ic" title="知识库"><I.Drawing /></div>
-      <div className="host-ic is-active" title="人工审核与反馈"><I.CheckCircle /></div>
+      <div className="host-ic is-active" title="智能工艺生成控制台"><I.CheckCircle /></div>
       <div className="host-ic" title="设置"><I.Settings /></div>
       <div className="spacer" />
       <div className="host-ic" title="通知"><I.Bell /></div>
@@ -49,13 +49,16 @@ function TopBar({ view, task, onViewChange }) {
     process: '工艺工序审核',
     drawing: '图纸识别审核',
     dashboard: '准确率看板',
-    feedback: '反馈中心',
+    feedback: '审核反馈记录',
+    monitor: '模型性能监控',
+    learning: '在线学习',
+    versions: '版本管理',
   }[view];
   return (
     <div className="topbar">
       <div className="brand">
         <span className="brand-dot" />
-        <span>人工审核与反馈</span>
+        <span>智能工艺生成控制台</span>
       </div>
       <div className="crumb">
         <I.ChevronR className="ic-sm" />
@@ -91,24 +94,30 @@ function TopBar({ view, task, onViewChange }) {
 // ─── nav rail ──────────────────────────────────────────────────────────────
 function NavRail({ view, setView, counts }) {
   const items = [
-    { id: 'process',   icon: <I.Inbox />,    label: '工艺工序审核',  badge: counts.process },
-    { id: 'drawing',   icon: <I.Drawing />,  label: '图纸识别审核',  badge: counts.drawing },
-    { id: 'dashboard', icon: <I.Chart />,    label: '准确率看板',    badge: 0 },
-    { id: 'feedback',  icon: <I.Feedback />, label: '反馈中心',      badge: 0 },
+    { id: 'drawing',   icon: <I.Drawing />,  label: '图纸识别审核',  badge: counts.drawing, group: 'review' },
+    { id: 'process',   icon: <I.Inbox />,    label: '工艺工序审核',  badge: counts.process, group: 'review' },
+    { id: 'dashboard', icon: <I.Chart />,    label: '准确率看板',    badge: 0, group: 'review' },
+    { id: 'feedback',  icon: <I.Feedback />, label: '审核反馈记录',  badge: 0, group: 'review' },
+    { id: 'sep', sep: true },
+    { id: 'monitor',   icon: <I.Pulse />,    label: '模型性能监控',  badge: 0, group: 'model' },
+    { id: 'learning',  icon: <I.Loop />,     label: '在线学习',      badge: 0, group: 'model' },
+    { id: 'versions',  icon: <I.Branch />,   label: '版本管理',      badge: 0, group: 'model' },
   ];
   return (
     <div className="col-nav">
-      {items.map(it => (
-        <div key={it.id}
-             className={`navbtn ${view === it.id ? 'is-active' : ''}`}
-             onClick={() => setView(it.id)}>
-          {it.icon}
-          {it.badge > 0 && <span className="badge num">{it.badge}</span>}
-          <span className="lab">{it.label}</span>
-        </div>
-      ))}
+      {items.map(it => it.sep
+        ? <div key={it.id} style={{ width: 24, height: 1, background: 'var(--line)', margin: '6px 0' }} />
+        : (
+          <div key={it.id}
+               className={`navbtn ${view === it.id ? 'is-active' : ''}`}
+               onClick={() => setView(it.id)}>
+            {it.icon}
+            {it.badge > 0 && <span className="badge num">{it.badge}</span>}
+            <span className="lab">{it.label}</span>
+          </div>
+        )
+      )}
       <div style={{ flex: 1 }} />
-      <div className="navbtn"><I.History /><span className="lab">已完成</span></div>
       <div className="navbtn"><I.Settings /><span className="lab">设置</span></div>
     </div>
   );
@@ -243,10 +252,9 @@ function FeedbackCenter() {
       <div className="card">
         <div className="card-h">
           <I.History />
-          <div className="title">最近审核记录</div>
+          <div className="title">审核反馈记录</div>
           <div className="sub">用于追溯 · 模型反馈数据已自动归集</div>
           <div className="grow" />
-          <button className="btn is-sm"><I.Download className="ic-sm" />导出 CSV</button>
         </div>
         <table className="t">
           <thead>
@@ -386,7 +394,8 @@ function App() {
     drawing: drawingQueue.filter(q => !statuses[q.id]).length,
   };
 
-  const wideMain = view === 'dashboard' || view === 'feedback';
+  const wideMain = view === 'dashboard' || view === 'feedback'
+               || view === 'monitor' || view === 'learning' || view === 'versions';
 
   return (
     <div className="stage" data-screen-label="01 审核工作台">
@@ -444,6 +453,9 @@ function App() {
           )}
           {view === 'dashboard' && <Dashboard />}
           {view === 'feedback'  && <FeedbackCenter />}
+          {view === 'monitor'   && <ModelMonitor />}
+          {view === 'learning'  && <OnlineLearning />}
+          {view === 'versions'  && <VersionMgmt />}
         </div>
       </div>
 
@@ -455,10 +467,13 @@ function App() {
           label="当前页面"
           value={t.view}
           options={[
-            { value: 'process',   label: '工艺工序审核' },
-            { value: 'drawing',   label: '图纸识别审核' },
-            { value: 'dashboard', label: '准确率看板' },
-            { value: 'feedback',  label: '反馈中心' },
+            { value: 'drawing',   label: '图纸识别审核 · 审核' },
+            { value: 'process',   label: '工艺工序审核 · 审核' },
+            { value: 'dashboard', label: '准确率看板 · 审核' },
+            { value: 'feedback',  label: '审核反馈记录 · 审核' },
+            { value: 'monitor',   label: '模型性能监控 · 模型' },
+            { value: 'learning',  label: '在线学习 · 模型' },
+            { value: 'versions',  label: '版本管理 · 模型' },
           ]}
           onChange={(v) => setTweak('view', v)}
         />

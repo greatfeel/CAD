@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<title>工艺AI审核工作台</title>
+<title>智能工艺生成控制台</title>
 <meta name="viewport" content="width=1440" />
 <style>
   :root {
@@ -599,7 +599,7 @@
   <script>
     // Tweakable defaults
     window.TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-      "view": "feedback",
+      "view": "versions",
       "accent": "#1f8aa8",
       "density": "regular",
       "lowConfThreshold": 0.7,
@@ -617,6 +617,9 @@
   <script type="text/babel" src="process-view.jsx"></script>
   <script type="text/babel" src="drawing-view.jsx"></script>
   <script type="text/babel" src="dashboard.jsx"></script>
+  <script type="text/babel" src="model-monitor.jsx"></script>
+  <script type="text/babel" src="online-learning.jsx"></script>
+  <script type="text/babel" src="version-mgmt.jsx"></script>
   <script type="text/babel" src="app.jsx"></script>
 </body>
 </html>
